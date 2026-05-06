@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nexus AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #000; color: #fff; font-family: -apple-system, sans-serif; overflow: hidden; height: 100vh; margin: 0; }
+        .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(40px) saturate(200%); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 45px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8); }
+        .neon-white { color: #ffffff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8); }
+        .assistant-pill { width: 44px; height: 88px; background: #fff; border-radius: 50px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(255,255,255,0.5); z-index: 10; }
+        .eye { width: 3px; height: 12px; background: #000; border-radius: 2px; margin: 0 3px; }
+        .smile { color: #000; font-size: 18px; font-weight: bold; transform: rotate(90deg) translateY(-2px); margin-top: 4px; }
+        .orbit-container { position: absolute; width: 140px; height: 140px; display: none; }
+        .loading .orbit-container { display: flex; justify-content: center; animation: spin 1.5s linear infinite; }
+        .stick { position: absolute; width: 2.5px; height: 18px; background: #fff; border-radius: 10px; left: 50%; top: 0; transform-origin: 50% 70px; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        * { border-radius: inherit; }
+        input, button { border-radius: 999px !important; }
+        #chat-box { scroll-behavior: smooth; scrollbar-width: none; }
+        #chat-box::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg h-[92vh] flex flex-col relative overflow-hidden">
+        <div class="pt-8 pb-2 text-center">
+            <h1 class="neon-white text-[9px] font-bold tracking-[0.5em] uppercase opacity-50">Nexus Intelligence</h1>
+        </div>
+        <div id="chat-box" class="flex-1 overflow-y-auto px-6 py-4 space-y-6 text-sm">
+            <div class="bg-white/5 p-5 rounded-[30px] border border-white/10 neon-white">Система онлайн. Введи запрос.</div>
+        </div>
+        <div id="assistant-wrapper" class="absolute right-8 bottom-36 flex items-center justify-center scale-90">
+            <div class="orbit-container">
+                <div class="stick" style="transform: rotate(0deg)"></div>
+                <div class="stick" style="transform: rotate(45deg)"></div>
+                <div class="stick" style="transform: rotate(90deg)"></div>
+                <div class="stick" style="transform: rotate(135deg)"></div>
+                <div class="stick" style="transform: rotate(180deg)"></div>
+                <div class="stick" style="transform: rotate(225deg)"></div>
+                <div class="stick" style="transform: rotate(270deg)"></div>
+                <div class="stick" style="transform: rotate(315deg)"></div>
+            </div>
+            <div class="assistant-pill"><div class="flex"><div class="eye"></div><div class="eye"></div></div><div class="smile">)</div></div>
+        </div>
+        <div class="p-6 bg-white/[0.01] backdrop-blur-3xl">
+            <div class="flex items-center bg-white/10 border border-white/20 p-2 shadow-2xl">
+                <input id="user-input" type="text" autocomplete="off" placeholder="Пиши сюда..." class="flex-1 bg-transparent border-none outline-none px-5 text-white text-base">
+                <button onclick="sendMessage()" class="bg-white text-black w-12 h-12 flex items-center justify-center active:scale-90 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-5 h-5"><path d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" /></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    <script
+        const API_KEY = "Gsk_VivRwwRXYP6Ygy9CVl5MWGdyb3FYjrjaa44n8dC4uBFSwow8vzzf";
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+            appendMsg('user', text);
+            input.value = '';
+            document.getElementById('assistant-wrapper').classList.add('loading');
+            try {
+                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "llama-3.3-70b-versatile",
+                        messages: [{ role: "system", content: "Ты - элитный ИИ. Отвечай коротко и только на русском." }, { role: "user", content: text }]
+                    })
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error.message);
+                appendMsg('ai', data.choices[0].message.content);
+            } catch (e) {
+                appendMsg('ai', "Ошибка: " + e.message);
+            } finally {
+                document.getElementById('assistant-wrapper').classList.remove('loading');
+            }
+        }
+        function appendMsg(role, text) {
+            const d = document.createElement('div');
+            d.className = role === 'user' ? "bg-white/15 p-5 rounded-[30px] ml-auto text-right border border-white/5 shadow-xl" : "bg-white/5 p-5 rounded-[30px] border border-white/10 neon-white";
+            d.innerText = text;
+            document.getElementById('chat-box').appendChild(d);
+            document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+        }
+        document.getElementById('user-input').onkeypress = (e) => e.key === 'Enter' && sendMessage();
+    </script>
+</body>
+</html>
